@@ -1,0 +1,8 @@
+﻿Forrássor;Supplier SKU;Style Name;Indoklás
+9;CCL-NV-UK9;Classic Canvas Low;UK méret (UK 9) a többi US méretű sor között – adathiba lehet, és a UK->EU átváltás márkánként eltér
+16;HTS-BG-9;Hi-Top Suede;Nulla vagy negatív ár (0.00 EUR)
+17;HTS-BG-10;Hi-Top Suede;"Az ár formátuma nem egyértelmű ('4590'); pl. 4590 lehet 45.90 elírása is"
+19;SLO-CH-7;Slip-On Checkerboard;Unisex terméknél nem egyértelmű, hogy a US 7 férfi vagy női US méret
+20;SLO-CH-8;Slip-On Checkerboard;Unisex terméknél nem egyértelmű, hogy a US 8 férfi vagy női US méret
+24;LS15-GR;"Laptop Sleeve 15""";Teljesen azonos duplikált sor – csak egyszer került az importba (készlet nem lett összeadva)
+26;CS3-WH-LXL;Crew Sock 3-Pack;Hiányzó vagy érvénytelen készlet: ''
