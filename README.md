@@ -2,10 +2,16 @@
 
 ## Fájlok
 - `convert.py` – az átalakító (Python 3, csak beépített modulok)
-- `webshop_import.csv` – a feltölthető importfájl (9 termék, 20 változat)
-- `ellenorizendo.csv` – a kézi ellenőrzést igénylő sorok (7 tétel), indoklással
+- `input/` – a kapott bemeneti fájlok (`supplier_pricelist.csv`, `webshop_import_minta.csv`)
+- `output/webshop_import.csv` – a feltölthető importfájl (9 termék, 20 változat)
+- `output/ellenorizendo.csv` – a kézi ellenőrzést igénylő sorok (7 tétel), indoklással
 
-Futtatás: `python3 convert.py supplier_pricelist.csv .`
+Futtatás: `python3 convert.py` (alapból az `input/supplier_pricelist.csv`-t olvassa, és az `output/` mappába ír)
+
+Sikeres feldolgozás után a program a beolvasott árlistát áthelyezi az `input/feldolgozott/` mappába, időbélyeggel a nevében (pl. `supplier_pricelist_2026-12-02_221950.csv`).
+Így ugyanaz a fájl nem kerül kétszer feldolgozásra, és a korábbi árlisták megmaradnak.
+Az áthelyezés csak a kimenetek kiírása után történik, így hiba esetén az eredeti fájl a helyén marad.
+Új árlista feldolgozásához tedd be az `input/` mappába `supplier_pricelist.csv` néven, vagy add meg az útvonalát: `python3 convert.py <fájl.csv>`.
 
 ## Hogyan készült
 A szkript soronként validálja a beszállítói adatokat (név, szín, méret, ár, készlet).

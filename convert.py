@@ -1,12 +1,16 @@
 """Beszállítói árlista -> webshop importfájl.
 
-Használat:  python3 convert.py [supplier_pricelist.csv] [kimeneti_mappa]
-Kimenet:    webshop_import.csv, ellenorizendo.csv
+Használat:  python3 convert.py [bemeneti_arlista.csv] [kimeneti_mappa]
+Alapból:    input/supplier_pricelist.csv  ->  output/webshop_import.csv, output/ellenorizendo.csv
+Sikeres feldolgozás után a bemeneti fájl átkerül a mellette lévő "feldolgozott" mappába
+(időbélyeggel a nevében), így ugyanaz a fájl nem kerül kétszer feldolgozásra.
 """
 import csv
 import math
 import re
+import shutil
 import sys
+from datetime import datetime
 import unicodedata
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -98,11 +102,31 @@ def convert_size(raw: str, gender: str):
 
 
 def main():
-    src = Path(sys.argv[1] if len(sys.argv) > 1 else "supplier_pricelist.csv")
-    out_dir = Path(sys.argv[2] if len(sys.argv) > 2 else ".")
+    base = Path(__file__).resolve().parent   # a szkript mappája, így bárhonnan futtatható
+    src = Path(sys.argv[1]) if len(sys.argv) > 1 else base / "input" / "supplier_pricelist.csv"
+    out_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else base / "output"
+
+    if not src.exists():
+        print(f"Nincs feldolgozandó fájl: {src}")
+        print(f"(A korábban feldolgozott fájlok itt vannak: {src.parent / 'feldolgozott'})")
+        sys.exit(1)
 
     with src.open(encoding="utf-8-sig", newline="") as f:
-        rows = list(csv.DictReader(f, delimiter=";"))
+        reader = csv.DictReader(f, delimiter=";")
+        header = reader.fieldnames or []   # még nyitott fájlnál kell kiolvasni
+        rows = list(reader)
+
+    # Hibás vagy üres fájlnál leállunk, mielőtt bármit kiírnánk vagy áthelyeznénk:
+    # így nem íródik felül az előző jó import, és a bemenet a helyén marad.
+    required = ["Supplier SKU", "Style Name", "Colour", "Gender", "Size", "Net Price (EUR)", "Qty"]
+    missing = [c for c in required if c not in header]
+    if missing:
+        print(f"HIBA: a fájlból hiányzó oszlop(ok): {', '.join(missing)} ({src})")
+        print("Semmi nem lett kiírva vagy áthelyezve.")
+        sys.exit(1)
+    if not rows:
+        print(f"HIBA: a fájlban nincs adatsor ({src}). Semmi nem lett kiírva vagy áthelyezve.")
+        sys.exit(1)
 
     products = {}   # handle -> {"title":..., "variants":[...]}  (beszúrási sorrend)
     review = []
@@ -168,9 +192,26 @@ def main():
         w.writerow(["Forrássor", "Supplier SKU", "Style Name", "Indoklás"])
         w.writerows(review)
 
+    # Csak a kimenetek sikeres kiírása UTÁN helyezzük át a bemenetet, így hiba esetén
+    # az eredeti fájl a helyén marad. Az időbélyeg miatt a korábbiak nem íródnak felül.
+    done_dir = src.parent / "feldolgozott"
+    done_dir.mkdir(exist_ok=True)
+    stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
+    target = done_dir / f"{src.stem}_{stamp}{src.suffix}"
+    n = 2
+    while target.exists():   # ugyanabban a másodpercben is egyedi név, sosem ír felül
+        target = done_dir / f"{src.stem}_{stamp}_{n}{src.suffix}"
+        n += 1
+    try:
+        shutil.move(str(src), str(target))
+        moved = f"A bemeneti fájl áthelyezve: {target}"
+    except OSError as e:   # pl. Excelben nyitva van (Windows zárolja)
+        moved = f"FIGYELEM: a bemeneti fájlt nem sikerült áthelyezni ({e}); helyezd át kézzel."
+
     n_var = sum(len(p["variants"]) for p in products.values())
     print(f"{len(rows)} forrássor -> {len(products)} termék, {n_var} változat; "
           f"{len(review)} ellenőrizendő tétel")
+    print(moved)
 
 
 if __name__ == "__main__":
